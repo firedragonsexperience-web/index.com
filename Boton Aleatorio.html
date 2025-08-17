@@ -1,0 +1,296 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boton aleatorio</title>
+<style>
+:root{
+  --bg:#222; --btn:#e53935; --btn-dark:#b71c1c; --text:#f5f5f5; --grey:#333;
+}
+html,body{margin:0;padding:0;height:100%;width:100%;font-family:sans-serif;background:var(--bg);color:var(--text);display:flex;justify-content:center;align-items:center;}
+.game-zone{background:var(--grey);border:3px solid #555;border-radius:20px;padding:20px;display:flex;flex-direction:column;align-items:center;position:relative;width:100%;height:100%;box-sizing:border-box;}
+.round-btn{width:200px;height:200px;border-radius:50%;background:linear-gradient(180deg,var(--btn),var(--btn-dark));border:none;color:#fff;font-size:clamp(18px,5vw,22px);font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 0 var(--btn-dark),0 10px 20px rgba(0,0,0,.4);transition:all .2s ease;z-index:10;}
+.round-btn:active{transform:translateY(6px) scale(0.98);box-shadow:0 2px 0 var(--btn-dark),0 6px 12px rgba(0,0,0,.5);}
+.stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;width:100%;height:100%;}
+.word{position:absolute;font-size:clamp(32px,8vw,80px);font-weight:800;text-align:center;white-space:nowrap;opacity:0;z-index:100;pointer-events:none;}
+.fall{animation:fall 8s ease forwards;}
+@keyframes fall{0%{opacity:0;}20%{opacity:1;}100%{opacity:0;transform:translateY(100vh);}}
+.bottom-buttons{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:20px;}
+.bottom-buttons button,.coin-box{cursor:pointer;font-weight:600;font-size:18px;border:none;border-radius:12px;padding:10px 16px;min-width:120px;text-align:center;}
+.shop-btn{background:#444;color:#fff;}
+.profile-btn{background:#555;color:#fff;display:flex;flex-direction:column;align-items:center;}
+.coin-box{background:#777;color:#fff;display:flex;flex-direction:column;}
+.profile-select-square{width:80px;height:80px;background:#777;margin-top:8px;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.profile-img{width:100%;height:100%;border-radius:12px;object-fit:cover;}
+.modal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:100;}
+.modal-content{background:#222;border-radius:20px;padding:20px;min-width:300px;max-width:600px;display:flex;flex-direction:column;align-items:center;}
+.modal h2{margin:0 0 10px 0;}
+.modal-item{background:#333;margin:8px 0;padding:10px 16px;border-radius:12px;width:90%;display:flex;justify-content:space-between;align-items:center;}
+.modal-item button{background:#e53935;border:none;border-radius:8px;color:white;padding:6px 12px;cursor:pointer;}
+.close-modal,#confirmProfile,#closeAchievements{margin-top:12px;padding:8px 16px;border:none;border-radius:12px;background:#444;color:white;cursor:pointer;}
+.color-picker{margin-top:8px; display:flex; flex-direction:column; align-items:center;}
+.color-picker input{margin:4px 0;}
+.achievement{position:fixed;top:10px;right:10px;background:gold;color:black;padding:12px 20px;border-radius:12px;font-weight:bold;display:none;z-index:200;}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="game-zone" id="gameZone">
+    <section class="stage">
+      <button id="generateBtn" class="round-btn">Click</button>
+      <div id="coins" style="margin-top:50px;">Monedas: 0 💰</div>
+      <div id="gemsDisplay" style="margin-top:6px;font-size:18px;">Gemas: 0 💎</div>
+      <div class="bottom-buttons">
+        <button id="profileBtn" class="profile-btn">Perfil
+          <div class="profile-select-square" id="profileSquare">
+            <img id="profileImg" class="profile-img" src="" alt="Perfil">
+          </div>
+        </button>
+        <div id="coinBox" class="coin-box">Cajita 💰 (<span id="coinCooldown">0</span>s)</div>
+        <button id="shopBtn" class="shop-btn">Tienda</button>
+        <button id="achievementsBtn" class="shop-btn">Logros</button>
+      </div>
+      <div id="counter" style="margin-top:20px;">Progreso: 0</div>
+      <div id="displayName" style="margin-top:10px;font-size:18px;text-align:center;">Nombre: </div>
+      <div id="displayID" style="margin-top:4px;font-size:16px;text-align:center;">ID: </div>
+    </section>
+  </div>
+
+  <div class="achievement" id="achievement">¡Logro!</div>
+
+  <!-- Tienda -->
+  <div id="shopModal" class="modal">
+    <div class="modal-content">
+      <h2>Tienda</h2>
+      <div class="modal-item">Cambiar color fondo <button class="buy-btn" data-item="colorBackground">Comprar 100 💰</button></div>
+      <div class="color-picker" id="bgColorPicker" style="display:none;"><input type="color" id="bgColorInput"><button id="bgColorConfirm">Confirmar color</button></div>
+      <div class="modal-item">Cambiar color botón <button class="buy-btn" data-item="colorButton">Comprar 200 💰</button></div>
+      <div class="color-picker" id="btnColorPicker" style="display:none;"><input type="color" id="btnColorInput"><button id="btnColorConfirm">Confirmar color</button></div>
+      <div class="modal-item">Cambio de nombre <button class="buy-btn" data-item="changeName">Comprar 300 💰</button></div>
+      <div class="modal-item">Gema <button class="buy-btn" data-item="gems">Comprar 500 💎</button></div>
+      <button class="close-modal" id="closeShop">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- Perfil -->
+  <div id="profileModal" class="modal">
+    <div class="modal-content">
+      <h2>Perfil</h2>
+      <div class="profile-select-square" style="margin-bottom:12px;" id="profileSquareModal">
+        <img id="profileModalImg" class="profile-img" src="" alt="Perfil">
+      </div>
+      <label>Selecciona imagen: <input type="file" id="profileFileInput" accept="image/*"></label>
+      <label>Nombre: <input type="text" id="profileName"></label>
+      <label>ID: <input type="text" id="profileID" readonly></label>
+      <button id="confirmProfile">Confirmar</button>
+      <button class="close-modal" id="closeProfile">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- Logros -->
+  <div id="achievementsModal" class="modal">
+    <div class="modal-content">
+      <h2>Logros</h2>
+      <div id="achievementsList" style="width:100%;"></div>
+      <button id="closeAchievements">Cerrar</button>
+    </div>
+  </div>
+</main>
+
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+  const generateBtn=document.getElementById('generateBtn');
+  const shopBtn=document.getElementById('shopBtn');
+  const profileBtn=document.getElementById('profileBtn');
+  const coinBox=document.getElementById('coinBox');
+  const shopModal=document.getElementById('shopModal');
+  const profileModal=document.getElementById('profileModal');
+  const closeShop=document.getElementById('closeShop');
+  const closeProfile=document.getElementById('closeProfile');
+  const confirmProfile=document.getElementById('confirmProfile');
+  const coinsDisplay=document.getElementById('coins');
+  const counterDisplay=document.getElementById('counter');
+  const coinCooldownDisplay=document.getElementById('coinCooldown');
+  const displayName=document.getElementById('displayName');
+  const displayID=document.getElementById('displayID');
+  const profileImg=document.getElementById('profileImg');
+  const profileModalImg=document.getElementById('profileModalImg');
+  const profileFileInput=document.getElementById('profileFileInput');
+  const bgColorPicker=document.getElementById('bgColorPicker');
+  const btnColorPicker=document.getElementById('btnColorPicker');
+  const bgColorInput=document.getElementById('bgColorInput');
+  const btnColorInput=document.getElementById('btnColorInput');
+  const bgColorConfirm=document.getElementById('bgColorConfirm');
+  const btnColorConfirm=document.getElementById('btnColorConfirm');
+  const achievementEl=document.getElementById('achievement');
+  const achievementsBtn=document.getElementById('achievementsBtn');
+  const achievementsModal=document.getElementById('achievementsModal');
+  const achievementsList=document.getElementById('achievementsList');
+  const closeAchievements=document.getElementById('closeAchievements');
+
+  const words=["Idiota","Imbécil","Estúpido","Tonto","Bruto","Maleducado","Payaso","Terrible","Bestia","Torpe"];
+
+  let coins=parseInt(localStorage.getItem('coins'))||0;
+  let clicks=parseInt(localStorage.getItem('clicks'))||0;
+  let coinCooldown=parseInt(localStorage.getItem('coinCooldown'))||0;
+  let gems=parseInt(localStorage.getItem('gems'))||0;
+  let profileName=localStorage.getItem('profileName')||'';
+  let profileID=localStorage.getItem('profileID')||'';
+  let profilePic=localStorage.getItem('profilePic')||'';
+  let cajitasAbiertas=parseInt(localStorage.getItem('cajitasAbiertas'))||0;
+  let achievements=JSON.parse(localStorage.getItem('achievements'))||[];
+  let canChangeName=false;
+  let firstGem=localStorage.getItem('firstGem')!=='true';
+
+  function showAchievement(text){
+    if(!achievements.includes(text)){
+      achievements.push(text);
+      localStorage.setItem('achievements',JSON.stringify(achievements));
+      achievementEl.textContent=`¡${text}!`;
+      achievementEl.style.display='block';
+      setTimeout(()=>{achievementEl.style.display='none';},3000);
+    }
+  }
+
+  function updateDisplay(){
+    coinsDisplay.textContent=`Monedas: ${coins} 💰`;
+    document.getElementById('gemsDisplay').textContent=`Gemas: ${gems} 💎`;
+    counterDisplay.textContent=`Progreso: ${clicks}`;
+    coinCooldownDisplay.textContent=coinCooldown;
+    displayName.textContent=`Nombre: ${profileName}`;
+    displayID.textContent=`ID: ${profileID}`;
+    profileImg.src=profilePic;
+    profileModalImg.src=profilePic;
+  }
+
+  updateDisplay();
+
+  setInterval(()=>{
+    if(coinCooldown>0){
+      coinCooldown--;
+      localStorage.setItem('coinCooldown',coinCooldown);
+      updateDisplay();
+    }
+  },1000);
+
+  generateBtn.onclick=()=>{
+    clicks++; coins++;
+    localStorage.setItem('clicks',clicks);
+    localStorage.setItem('coins',coins);
+    updateDisplay();
+    if(clicks===1) showAchievement('Primer Click');
+
+    const stage=document.querySelector('.stage');
+    const wordEl=document.createElement('div');
+    wordEl.classList.add('word');
+    wordEl.textContent=words[Math.floor(Math.random()*words.length)];
+    wordEl.style.left=`${Math.random()*70+15}%`;
+    wordEl.style.top='-20px';
+    wordEl.style.fontSize=`${Math.floor(Math.random()*32)+32}px`;
+    stage.appendChild(wordEl);
+    wordEl.classList.add('fall');
+    setTimeout(()=>{wordEl.remove();},10000);
+  };
+
+  coinBox.onclick=()=>{
+    if(coinCooldown===0){
+      let earned=Math.floor(Math.random()*41)+10;
+      coins+=earned;
+      coinCooldown=300;
+      cajitasAbiertas++;
+      localStorage.setItem('coins',coins);
+      localStorage.setItem('coinCooldown',coinCooldown);
+      localStorage.setItem('cajitasAbiertas',cajitasAbiertas);
+      updateDisplay();
+      if(cajitasAbiertas===5) showAchievement('5 Cajitas Abiertas');
+    } else alert(`Espera ${coinCooldown}s para reclamar.`);
+  };
+
+  shopBtn.onclick=()=>{shopModal.style.display='flex';};
+  profileBtn.onclick=()=>{profileModal.style.display='flex';};
+  achievementsBtn.onclick=()=>{
+    achievementsList.innerHTML='';
+    achievements.forEach(a=>{achievementsList.innerHTML+=`<div style="padding:6px 0;">${a}</div>`;});
+    achievementsModal.style.display='flex';
+  };
+
+  closeShop.onclick=()=>{shopModal.style.display='none'; bgColorPicker.style.display='none'; btnColorPicker.style.display='none';};
+  closeProfile.onclick=()=>{profileModal.style.display='none';};
+  closeAchievements.onclick=()=>{achievementsModal.style.display='none';};
+
+  confirmProfile.onclick=()=>{
+    const nameVal=document.getElementById('profileName').value.trim();
+    const idVal=document.getElementById('profileID').value.trim();
+    if(!profileID && idVal){
+      profileID=idVal;
+      localStorage.setItem('profileID',profileID);
+      document.getElementById('profileID').value=profileID;
+    }
+    if(canChangeName && nameVal){
+      profileName=nameVal;
+      localStorage.setItem('profileName',profileName);
+      canChangeName=false;
+    }
+    if(profileFileInput.files[0]){
+      const reader=new FileReader();
+      reader.onload=()=>{
+        profilePic=reader.result;
+        localStorage.setItem('profilePic',profilePic);
+        updateDisplay();
+      };
+      reader.readAsDataURL(profileFileInput.files[0]);
+    }
+    updateDisplay();
+    profileModal.style.display='none';
+  };
+
+  bgColorConfirm.onclick=()=>{
+    document.getElementById('gameZone').style.background=bgColorInput.value;
+    localStorage.setItem('bgColor',bgColorInput.value);
+    bgColorPicker.style.display='none';
+    showAchievement('Cambio de Color de Fondo');
+  };
+
+  btnColorConfirm.onclick=()=>{
+    generateBtn.style.background=btnColorInput.value;
+    localStorage.setItem('btnColor',btnColorInput.value);
+    btnColorPicker.style.display='none';
+    showAchievement('Cambio de Color de Botón');
+  };
+
+  document.querySelectorAll('.buy-btn').forEach(btn=>{
+    btn.onclick=(e)=>{
+      const item=e.target.dataset.item;
+      if(item==='colorBackground' && coins>=100){coins-=100; localStorage.setItem('coins',coins); bgColorPicker.style.display='flex'; updateDisplay();}
+      if(item==='colorButton' && coins>=200){coins-=200; localStorage.setItem('coins',coins); btnColorPicker.style.display='flex'; updateDisplay();}
+      if(item==='changeName' && coins>=300){coins-=300; localStorage.setItem('coins',coins); canChangeName=true; updateDisplay(); profileModal.style.display='flex'; alert('Ahora puedes cambiar tu nombre');}
+      if(item==='gems'){
+        if(firstGem){
+          gems++;
+          firstGem=false;
+          localStorage.setItem('firstGem','true');
+          localStorage.setItem('gems',gems);
+          updateDisplay();
+          alert('¡Has recibido tu primera gema gratis!');
+        } else if(coins>=500){
+          coins-=500;
+          gems++;
+          localStorage.setItem('coins',coins);
+          localStorage.setItem('gems',gems);
+          updateDisplay();
+          alert('Has recibido una gema por 500 monedas!');
+        } else alert('No tienes suficientes monedas.');
+      }
+    };
+  });
+
+  // Inicializar valores guardados
+  const savedBG=localStorage.getItem('bgColor');
+  if(savedBG) document.getElementById('gameZone').style.background=savedBG;
+  const savedBtn=localStorage.getItem('btnColor');
+  if(savedBtn) generateBtn.style.background=savedBtn;
+});
+</script>
+</body>
+</html>
